@@ -1,0 +1,31 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/jugador.gd" id="1_jugador"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_maria"]
+radius = 0.3
+height = 1.6
+
+[node name="Jugador" type="CharacterBody3D"]
+script = ExtResource("1_jugador")
+
+[node name="Colision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+shape = SubResource("CapsuleShape3D_maria")
+
+[node name="Camara" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0)
+current = true
+fov = 70.0
+near = 0.08
+
+[node name="Linterna" type="SpotLight3D" parent="Camara"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, -0.3, 0)
+visible = false
+light_color = Color(1, 0.86, 0.62, 1)
+light_energy = 4.0
+spot_range = 16.0
+spot_angle = 30.0
+
+[node name="Pasos" type="AudioStreamPlayer" parent="."]
+volume_db = -16.0

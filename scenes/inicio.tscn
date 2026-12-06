@@ -1,0 +1,127 @@
+[gd_scene load_steps=7 format=3 uid="uid://edqgjy7vtkgn"]
+
+[ext_resource type="Script" path="res://scripts/inicio.gd" id="1_inicio"]
+
+[sub_resource type="LabelSettings" id="LabelSettings_titulo"]
+font_size = 118
+font_color = Color(0.96, 0.9, 0.78, 1)
+outline_size = 18
+outline_color = Color(0.035, 0.043, 0.055, 1)
+shadow_size = 12
+shadow_color = Color(0, 0, 0, 0.55)
+shadow_offset = Vector2(4, 6)
+
+[sub_resource type="LabelSettings" id="LabelSettings_sub"]
+font_size = 26
+font_color = Color(0.78, 0.53, 0.26, 1)
+outline_size = 8
+outline_color = Color(0.035, 0.043, 0.055, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boton_hover"]
+content_margin_left = 40.0
+content_margin_top = 12.0
+content_margin_right = 40.0
+content_margin_bottom = 12.0
+bg_color = Color(0.78, 0.53, 0.26, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.91, 0.88, 0.8, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0, 0, 0, 0.5)
+shadow_size = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boton"]
+content_margin_left = 40.0
+content_margin_top = 12.0
+content_margin_right = 40.0
+content_margin_bottom = 12.0
+bg_color = Color(0.035, 0.043, 0.055, 0.88)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.78, 0.53, 0.26, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0, 0, 0, 0.5)
+shadow_size = 8
+
+[sub_resource type="LabelSettings" id="LabelSettings_controles"]
+font_size = 17
+font_color = Color(0.72, 0.68, 0.61, 0.95)
+outline_size = 6
+outline_color = Color(0.035, 0.043, 0.055, 1)
+
+[node name="Inicio" type="Node3D"]
+script = ExtResource("1_inicio")
+
+[node name="Camara" type="Camera3D" parent="."]
+current = true
+fov = 55.0
+
+[node name="Interfaz" type="CanvasLayer" parent="."]
+
+[node name="Titulo" type="Label" parent="Interfaz"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 40.0
+offset_bottom = 200.0
+grow_horizontal = 2
+text = "María Angula"
+label_settings = SubResource("LabelSettings_titulo")
+horizontal_alignment = 1
+
+[node name="Subtitulo" type="Label" parent="Interfaz"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 196.0
+offset_bottom = 236.0
+grow_horizontal = 2
+text = "~ una leyenda de Quito ~"
+label_settings = SubResource("LabelSettings_sub")
+horizontal_alignment = 1
+
+[node name="Jugar" type="Button" parent="Interfaz"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -110.0
+offset_top = -200.0
+offset_right = 110.0
+offset_bottom = -126.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_hover_color = Color(0.035, 0.043, 0.055, 1)
+theme_override_colors/font_pressed_color = Color(0.035, 0.043, 0.055, 1)
+theme_override_colors/font_focus_color = Color(0.035, 0.043, 0.055, 1)
+theme_override_colors/font_color = Color(0.91, 0.88, 0.8, 1)
+theme_override_font_sizes/font_size = 36
+theme_override_styles/focus = SubResource("StyleBoxFlat_boton_hover")
+theme_override_styles/hover = SubResource("StyleBoxFlat_boton_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_boton_hover")
+theme_override_styles/normal = SubResource("StyleBoxFlat_boton")
+text = "Jugar"
+
+[node name="Controles" type="Label" parent="Interfaz"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -90.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 0
+text = "WASD o flechas: caminar    Mouse: mirar (clic para atraparlo)    Shift: correr    E / Espacio: hablar e interactuar    Esc: pausa    (también con mando)
+PyWeekend 19 · ESPOL"
+label_settings = SubResource("LabelSettings_controles")
+horizontal_alignment = 1
+vertical_alignment = 2

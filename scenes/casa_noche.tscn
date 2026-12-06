@@ -1,0 +1,18 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/casa_noche.gd" id="1_noche"]
+[ext_resource type="PackedScene" path="res://scenes/jugador.tscn" id="2_jugador"]
+[ext_resource type="PackedScene" path="res://scenes/dialogo.tscn" id="3_dialogo"]
+
+[node name="CasaNoche" type="Node3D"]
+script = ExtResource("1_noche")
+
+[node name="Jugador" parent="." instance=ExtResource("2_jugador")]
+
+[node name="Dialogo" parent="." instance=ExtResource("3_dialogo")]
+
+[node name="Voz" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 1.5, -30)
+unit_size = 6.0
+max_db = 6.0
+bus = &"Eco"

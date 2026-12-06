@@ -1,0 +1,3 @@
+# Carpeta interna de Godot (se vuelve a generar sola)
+.godot/
+*.tmp
