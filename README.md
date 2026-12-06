@@ -2,9 +2,9 @@
 
 Juego de rol en 3D hecho en Godot 4.3 para el **PyWeekend 19 (ESPOL)**, basado en la leyenda quiteña de María Angula.
 
-**Jugar en el navegador:** [ENLACE]
+**Jugar en el navegador:** [https://irom08.github.io/maria-angula/]
 
-(El enlace queda así: `https://<usuario>.github.io/<repositorio>/`. Hay que abrirlo en Google Chrome o Microsoft Edge de escritorio.)
+(Hay que abrirlo en Google Chrome o Microsoft Edge de escritorio.)
 
 ## La leyenda (nuestra versión)
 
