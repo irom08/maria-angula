@@ -167,6 +167,8 @@ func visita_de_mercedes():
 
 func la_idea():
 	Global.tocar_musica("tension")
+	if Global.pidio_ayuda:
+		await dialogo.decir([["", "María le había dicho la verdad a Doña Mercedes... pero no a la persona que importaba."]])
 	await dialogo.decir([
 		["maria", "...Un momento. Juanito dijo que ayer enterraron a Don Evaristo, el de las velas."],
 		["maria", "Él ya no va a necesitar sus tripas, ¿verdad?"],

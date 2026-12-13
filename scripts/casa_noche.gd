@@ -1,7 +1,10 @@
 extends Node3D
 # Capítulo 5: la noche. El difunto viene a reclamar sus tripas.
-# María atranca la puerta, apaga las velas y se esconde. Al final decide
-# si confiesa o se queda callada (eso define el final del juego).
+# María atranca la puerta, apaga las velas y se esconde. El difunto la
+# encuentra y ella tiene que escapar de él por la casa hasta que amanezca.
+# Al final decide si confiesa o se queda callada (eso define el final).
+
+const DURACION_NOCHE = 40.0   # segundos que hay que aguantar hasta el amanecer
 
 @onready var jugador = $Jugador
 @onready var dialogo = $Dialogo
@@ -22,13 +25,20 @@ var lugares_escondite = {
 
 var cosas = {}
 var velas = {}
-var fase = "inicio"         # inicio, puerta, velas, esconderse, escondida, final
+var fase = "inicio"         # inicio, puerta, velas, esconderse, escondida, persecucion, final
 var velas_apagadas = 0
 var tiempo_restante = 0.0
 var escondite_elegido = ""
 var difunto: Node3D
+var luna: SpotLight3D
 var tiempo = 0.0
 var tiempo_latido = 0.0
+var tiempo_gemido = 0.0
+var velocidad_difunto = 2.9
+var ventaja = 0.0           # segundos antes de que el difunto empiece a perseguir
+var pasos_difunto: AudioStreamPlayer3D
+var tiempo_paso_difunto = 0.0
+var vineta: TextureRect     # borde rojo en la pantalla cuando el difunto está cerca
 
 
 func _ready():
@@ -37,7 +47,7 @@ func _ready():
 	cosas["luz_fuego"].light_energy = 0.5
 	cosas["llamas"].amount = 8
 	# luz de luna por la ventana
-	var luna = SpotLight3D.new()
+	luna = SpotLight3D.new()
 	luna.light_color = Color("8fa0b0")
 	luna.light_energy = 2.0
 	luna.spot_range = 12.0
@@ -62,6 +72,7 @@ func _ready():
 	Piezas.punto(self, Vector3(-5.1, 0, -2.6), "cama", "Esconderse debajo de la cama")
 	ocultar_puntos(["vela_mesa", "vela_mesita", "vela_barril", "armario", "barriles", "cama"])
 
+	crear_vineta()
 	jugador.teletransportar(Vector3(-4.4, 0, -2.0))
 	jugador.mirar_hacia(Vector3(-3.5, 0, -5.7))
 	jugador.interactuo.connect(al_interactuar)
@@ -88,11 +99,35 @@ func _process(delta):
 		if tiempo_restante <= 0.0:
 			fase = "final"
 			atrapada_sin_esconderse()
+	elif fase == "persecucion":
+		perseguir(delta)
 
 
 # ---------------------------------------------------------------
 # Ayudas
 # ---------------------------------------------------------------
+# Viñeta roja: un degradado redondo, transparente al centro y rojo en los bordes
+func crear_vineta():
+	var degradado = Gradient.new()
+	degradado.set_color(0, Color(0.5, 0, 0, 0))
+	degradado.set_color(1, Color(0.55, 0.02, 0.02, 0.85))
+	degradado.add_point(0.55, Color(0.5, 0, 0, 0))
+	var textura = GradientTexture2D.new()
+	textura.gradient = degradado
+	textura.fill = GradientTexture2D.FILL_RADIAL
+	textura.fill_from = Vector2(0.5, 0.5)
+	textura.fill_to = Vector2(1.0, 1.0)
+	var capa = CanvasLayer.new()
+	add_child(capa)
+	vineta = TextureRect.new()
+	vineta.texture = textura
+	vineta.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vineta.stretch_mode = TextureRect.STRETCH_SCALE
+	vineta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vineta.modulate.a = 0.0
+	capa.add_child(vineta)
+
+
 func ocultar_puntos(nombres: Array):
 	for nodo in get_tree().get_nodes_in_group("interactuable"):
 		if nodo.get_meta("nombre") in nombres:
@@ -224,6 +259,12 @@ func crear_difunto():
 	luz.position = Vector3(0, 1.2, 0)
 	difunto.add_child(luz)
 	voz.position = difunto.position + Vector3(0, 1.5, 0)
+	# pasos graves que se escuchan desde donde está el difunto
+	pasos_difunto = AudioStreamPlayer3D.new()
+	pasos_difunto.stream = Global.sonido("paso")
+	pasos_difunto.unit_size = 3.0
+	pasos_difunto.max_db = 6.0
+	difunto.add_child(pasos_difunto)
 
 
 func caminar_difunto(destino: Vector3, segundos: float):
@@ -242,20 +283,143 @@ func busqueda_del_difunto():
 	await Global.esperar(1.0)
 	await hablar_difunto("María Angula... sé que estás aquí...", difunto.position.z)
 	await caminar_difunto(Vector3(1.5, 0, -1.6), 3.0)
-	await hablar_difunto("Huele a caldo... a MI caldo...", difunto.position.z)
+	await hablar_difunto("Huele a caldo... a MI caldo... Hasta me pusiste un plato en tu mesa, María Angula...", difunto.position.z)
+	await dialogo.decir([["maria", "(El tercer plato... era para él.)"]])
 	await caminar_difunto(Vector3(4.0, 0, -2.4), 2.0)
 	await caminar_difunto(Vector3(0.0, 0, 2.5), 2.5)
 	Global.tocar("latido", 0.0)
 	await caminar_difunto(escondites[escondite_elegido], 2.5)
 	Piezas.mirar(difunto, jugador.global_position)
 	await hablar_difunto("Aquí estás... María Angula... devuélveme mis tripas...", difunto.position.z)
+	await dialogo.decir([
+		["", "María salió de su escondite y echó a correr."],
+		["", "¡Huye del difunto hasta que amanezca! Corre con Shift y no te quedes en las esquinas."],
+	])
+	if Global.tiene_estampita:
+		await dialogo.decir([["", "(La estampita de San Roque se calentó en el chal. El difunto se mueve un poco más lento.)"]])
+	salir_del_escondite()
+	empezar_persecucion()
+
+
+# ---------------------------------------------------------------
+# Tercera parte: escapar del difunto hasta que salga el sol
+# ---------------------------------------------------------------
+func salir_del_escondite():
+	jugador.esconder(false)
+	# María sale por el lado contrario al difunto, hacia el centro del cuarto
+	var salida = escondites[escondite_elegido].lerp(Vector3(0, 0, 0.5), 0.9)
+	jugador.teletransportar(salida)
+	jugador.mirar_hacia(Vector3(0, 0, 0.5))
+	difunto.position = escondites[escondite_elegido]
+
+
+func empezar_persecucion():
+	fase = "persecucion"
+	tiempo_restante = DURACION_NOCHE
+	velocidad_difunto = 2.9
+	tiempo_gemido = 1.0
+	ventaja = 2.0
+	jugador.puede_moverse = true
+
+
+func perseguir(delta: float):
+	tiempo_restante -= delta
+	dialogo.poner_objetivo_sin_brillo("¡Huye del difunto! Amanece en " + str(ceili(tiempo_restante)))
+	# al principio el difunto tarda un poco en arrancar, para que María se aleje
+	if ventaja > 0.0:
+		ventaja -= delta
+		return
+	# camina directo hacia María, cada vez un poco más rápido
+	# (al principio como caminar, al final hay que correr)
+	velocidad_difunto = lerpf(2.9, 3.9, 1.0 - tiempo_restante / DURACION_NOCHE)
+	if Global.tiene_estampita:
+		velocidad_difunto *= 0.9  # la estampita del padre Anselmo lo frena un poco
+	var hacia_maria = jugador.global_position - difunto.position
+	hacia_maria.y = 0
+	var distancia = hacia_maria.length()
+	if distancia > 0.1:
+		difunto.position += hacia_maria.normalized() * velocidad_difunto * delta
+	difunto.position.x = clampf(difunto.position.x, -7.4, 7.4)
+	difunto.position.z = clampf(difunto.position.z, -5.4, 5.4)
+	Piezas.mirar(difunto, jugador.global_position)
+	Piezas.balancear_brazos(difunto, tiempo, 0.6)
+	voz.position = difunto.position + Vector3(0, 1.5, 0)
+	# el gemido y el corazón se escuchan más seguido cuando está cerca
+	tiempo_gemido -= delta
+	if tiempo_gemido <= 0.0:
+		voz.play()
+		tiempo_gemido = randf_range(3.0, 5.0)
+	tiempo_latido -= delta
+	if tiempo_latido <= 0.0:
+		Global.tocar("latido", -4.0)
+		tiempo_latido = clampf(distancia / 6.0, 0.35, 1.0)
+	# pasos del difunto, arrastrados y graves
+	tiempo_paso_difunto -= delta
+	if tiempo_paso_difunto <= 0.0:
+		pasos_difunto.pitch_scale = randf_range(0.4, 0.6)
+		pasos_difunto.play()
+		tiempo_paso_difunto = 0.45
+	# cuanto más cerca, más late la cámara y más roja se pone la pantalla
+	var miedo = clampf(1.0 - distancia / 7.0, 0.0, 1.0)
+	jugador.fov_extra = sin(tiempo * 8.0) * miedo * 3.0
+	vineta.modulate.a = miedo
+	if distancia < 0.9:
+		fase = "final"
+		calmar_pantalla()
+		atrapada_en_persecucion()
+	elif tiempo_restante <= 0.0:
+		fase = "final"
+		calmar_pantalla()
+		amanecer()
+
+
+func calmar_pantalla():
+	jugador.fov_extra = 0.0
+	var tween = create_tween()
+	tween.tween_property(vineta, "modulate:a", 0.0, 1.0)
+
+
+# Si la alcanza, se repite solo la huida (no todo el capítulo)
+func atrapada_en_persecucion():
+	jugador.puede_moverse = false
+	dialogo.poner_objetivo("")
+	Global.tocar("gemido", 4.0, 0.7)
+	jugador.temblar(0.35)
+	jugador.mirar_hacia(difunto.position)
+	await dialogo.decir([
+		["difunto", "¡Te tengo, María Angula!"],
+		["", "Unas manos heladas le agarraron el chal... (Inténtalo otra vez: corre con Shift y rodea la mesa.)"],
+	])
+	await Global.oscurecer(0.3)
+	jugador.teletransportar(Vector3(4.5, 0, 0.5))
+	jugador.mirar_hacia(Vector3(0, 0, 0.5))
+	difunto.position = Vector3(-6.0, 0, -4.0)
+	await Global.aclarar(0.3)
+	empezar_persecucion()
+
+
+func amanecer():
+	jugador.puede_moverse = false
+	dialogo.poner_objetivo("")
+	Global.tocar("campana", -4.0)
+	# la luz de la ventana se vuelve dorada: ya es de día
+	var tween = create_tween()
+	tween.tween_property(luna, "light_color", Color("ffc890"), 2.0)
+	tween.parallel().tween_property(luna, "light_energy", 5.0, 2.0)
+	tween.parallel().tween_property(luna, "spot_angle", 45.0, 2.0)
+	jugador.mirar_hacia(difunto.position)
+	await dialogo.decir([
+		["", "Las campanas de San Roque dieron las seis. Por la ventana entró la primera luz del día."],
+		["difunto", "La luz... ya amanece..."],
+		["", "El difunto se quedó quieto, mirándola. Ya no podía correr, pero tampoco se iba."],
+	])
 	await decision_final()
 
 
 func decision_final():
 	fase = "final"
 	dialogo.poner_objetivo("")
-	var eleccion = await dialogo.preguntar("maria", "(El difunto está justo delante. Puede escuchar los latidos de su corazón.)", [
+	var eleccion = await dialogo.preguntar("maria", "(El difunto la mira bajo la luz del amanecer. Puede escuchar los latidos de su corazón.)", [
 		"Salir y confesar: \"Yo te las robé. Perdóname.\"",
 		"Quedarse callada y no moverse.",
 	])
@@ -273,8 +437,6 @@ func decision_final():
 
 
 func final_redencion():
-	jugador.esconder(false)
-	jugador.teletransportar(escondites[escondite_elegido] + Vector3(0, 0, 1.2))
 	jugador.mirar_hacia(difunto.position)
 	Piezas.mirar(difunto, jugador.global_position)
 	await dialogo.decir([
@@ -308,6 +470,6 @@ func atrapada_sin_esconderse():
 	jugador.mirar_hacia(difunto.position)
 	await caminar_difunto(jugador.global_position + Vector3(0, 0, -1.0), 2.0)
 	await hablar_difunto("Te encontré, María Angula...", difunto.position.z)
-	await dialogo.decir([["", "El miedo la dejó quieta en medio del cuarto... (Inténtalo otra vez: escóndete más rápido.)"]])
+	await dialogo.decir([["", "El miedo la dejó quieta en medio del cuarto... (Inténtalo otra vez: escóndete más rápido. Mantén Tab para saltar lo que ya leíste.)"]])
 	Global.reintento_noche = true
-	Global.cambiar_escena("res://scenes/casa_noche.tscn")
+	Global.cambiar_escena("res://scenes/casa_noche.tscn", 0.35)

@@ -31,6 +31,7 @@ var veces_atrapada = 0
 var tiempo_sin_avanzar = 0.0  # si María se tarda mucho, aparece una pista
 var pista_dada = false
 var distancia_vista = 6.5
+var brujula: Polygon2D      # flecha abajo en la pantalla que apunta al objetivo
 
 
 func _ready():
@@ -46,6 +47,7 @@ func _ready():
 	Global.tocar_musica("noche")
 	Global.tocar_ambiente("lluvia", -6.0)
 	lluvia = Piezas.lluvia(self)
+	crear_brujula()
 	empezar()
 
 
@@ -77,12 +79,48 @@ func _process(delta):
 		mover_sepulturero(delta)
 		revisar_salida()
 		revisar_pista(delta)
+	actualizar_brujula()
+
+
+# ---------------------------------------------------------------
+# Brújula: una flecha abajo al centro que apunta hacia el objetivo
+# ---------------------------------------------------------------
+func crear_brujula():
+	var capa = CanvasLayer.new()
+	add_child(capa)
+	brujula = Polygon2D.new()
+	brujula.polygon = PackedVector2Array([Vector2(0, -22), Vector2(14, 14), Vector2(0, 6), Vector2(-14, 14)])
+	brujula.color = Color(1.0, 0.83, 0.42, 0.85)
+	capa.add_child(brujula)
+
+
+func lugar_del_objetivo() -> Vector3:
+	if not tiene_llave:
+		return llave.global_position
+	if tiene_tripas:
+		return ENTRADA
+	var buscado = "reja"
+	if reja_abierta:
+		buscado = "evaristo"
+	for nodo in get_tree().get_nodes_in_group("interactuable"):
+		if nodo.get_meta("nombre") == buscado:
+			return nodo.global_position
+	return ENTRADA
+
+
+func actualizar_brujula():
+	brujula.visible = not ocupado and not atrapada
+	var pantalla = get_viewport().get_visible_rect().size
+	brujula.position = Vector2(pantalla.x / 2.0, pantalla.y - 60)
+	# se pasa la dirección al objetivo a "coordenadas de María" para saber si está adelante o a un lado
+	var hacia = jugador.to_local(lugar_del_objetivo())
+	brujula.rotation = atan2(hacia.x, -hacia.z)
 
 
 # Si María lleva rato sin avanzar, el objetivo se vuelve más claro
 func revisar_pista(delta):
 	tiempo_sin_avanzar += delta
-	if pista_dada or tiempo_sin_avanzar < 60.0:
+	if pista_dada or tiempo_sin_avanzar < 30.0:
 		return
 	pista_dada = true
 	if not tiene_llave:
@@ -287,7 +325,7 @@ func atrapar():
 		["sepulturero", "¡¿Quién anda ahí?! ¡Fuera de mi cementerio, ladrón!"],
 		["maria", "(¡Me vio! Tengo que salir corriendo y volver a intentarlo...)"],
 	])
-	await Global.oscurecer(0.5)
+	await Global.oscurecer(0.3)
 	jugador.teletransportar(ENTRADA)
 	jugador.mirar_hacia(Vector3(0, 0, 0))
 	sepulturero.position = ruta[0]
@@ -298,7 +336,7 @@ func atrapar():
 	if veces_atrapada >= 2:
 		velocidad_sepulturero = 1.2
 		distancia_vista = 5.0
-	await Global.aclarar(0.5)
+	await Global.aclarar(0.3)
 	if veces_atrapada == 2:
 		await dialogo.decir([["", "El sepulturero bosteza. Parece cansado... ahora camina más despacio."]])
 	atrapada = false

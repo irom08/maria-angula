@@ -10,6 +10,8 @@ var pidio_ayuda: bool = false
 var etapa: String = "encargo"    # la casa de día tiene dos momentos: "encargo" y "comida"
 var final_elegido: String = ""   # "leyenda" o "redencion"
 var reintento_noche: bool = false
+var tiene_estampita: bool = false   # el padre Anselmo se la da en el barrio; frena al difunto
+var lineas_vistas = {}              # diálogos ya leídos (en los reintentos salen completos)
 
 # --- Fundido a negro ---
 var negro: ColorRect
@@ -59,6 +61,7 @@ func reiniciar():
 	etapa = "encargo"
 	final_elegido = ""
 	reintento_noche = false
+	tiene_estampita = false
 	tiempo_partida = 0.0
 	tiempo_escena = 0.0
 	tiempos = []
@@ -262,13 +265,23 @@ func aclarar(tiempo: float = 0.7):
 	await tween.finished
 
 
-func cambiar_escena(ruta: String):
-	await oscurecer()
+# "tiempo" es lo que dura cada fundido (en los reintentos se usa más corto)
+func cambiar_escena(ruta: String, tiempo: float = 0.7):
+	await oscurecer(tiempo)
 	anotar_tiempo()
 	get_tree().change_scene_to_file(ruta)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	await aclarar()
+	await aclarar(tiempo)
+
+
+# Cuando María miente: un trueno lejano y la música baja de tono un momento
+func efecto_mentira():
+	tocar("trueno", -12.0, 1.5)
+	for voz in voces:
+		var tween = create_tween()
+		tween.tween_property(voz, "pitch_scale", voz.pitch_scale * 0.95, 0.3)
+		tween.tween_property(voz, "pitch_scale", voz.pitch_scale, 1.0)
 
 
 func esperar(segundos: float):

@@ -18,6 +18,8 @@ var cercano = null
 var estaba_libre = false   # para saber cuándo se cerró un diálogo
 var dialogo
 var mira: ColorRect
+var icono: MeshInstance3D   # flechita que flota sobre lo que se puede usar
+var fov_extra = 0.0         # la huida del capítulo 5 lo usa para el latido de la cámara
 
 @onready var camara = $Camara
 @onready var linterna = $Camara/Linterna
@@ -30,6 +32,33 @@ func _ready():
 	camara.position.y = altura_ojos
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	crear_mira()
+	crear_icono()
+
+
+# Flecha amarilla que apunta hacia abajo, encima de lo que se puede usar con E
+func crear_icono():
+	icono = MeshInstance3D.new()
+	var forma = CylinderMesh.new()
+	forma.top_radius = 0.13
+	forma.bottom_radius = 0.0  # punta hacia abajo
+	forma.height = 0.26
+	forma.radial_segments = 4
+	icono.mesh = forma
+	icono.material_override = Piezas.material(Color("ffc94a"), 0.5)
+	icono.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	icono.top_level = true  # no se mueve con María
+	icono.visible = false
+	add_child(icono)
+
+
+func actualizar_icono(delta: float):
+	if cercano != null and puede_moverse and not escondida and not dialogo.abierto:
+		icono.visible = true
+		var altura = 1.95 + sin(Time.get_ticks_msec() * 0.005) * 0.08
+		icono.global_position = cercano.global_position + Vector3(0, altura, 0)
+		icono.rotation.y += delta * 3.0
+	else:
+		icono.visible = false
 
 
 # Puntito en el centro de la pantalla para saber a dónde se mira
@@ -95,7 +124,8 @@ func _process(delta):
 	var fov = 70.0
 	if dialogo.abierto:
 		fov = 55.0
-	camara.fov = lerpf(camara.fov, fov, 3.0 * delta)
+	camara.fov = lerpf(camara.fov, fov + fov_extra, 3.0 * delta)
+	actualizar_icono(delta)
 
 	if temblor > 0.0:
 		camara.h_offset = randf_range(-temblor, temblor)

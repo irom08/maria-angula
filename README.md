@@ -15,6 +15,8 @@ En el mercado no quedan tripas, así que esa noche se mete al cementerio, desent
 A la medianoche, una voz empieza a acercarse a la casa:
 *"María Angula, devuélveme mis tripas y mi librillo, que me robaste de mi santa sepultura..."*
 
+María se esconde, pero el difunto la encuentra y ella tiene que escapar de él por toda la casa hasta que amanezca.
+
 Lo que pase después depende de cuántas veces María se haya atrevido a decir la verdad.
 
 ## Cómo se juega
@@ -26,6 +28,7 @@ Lo que pase después depende de cuántas veces María se haya atrevido a decir l
 | Shift | Correr |
 | E, Espacio o Enter | Hablar, interactuar y pasar los diálogos |
 | 1, 2 o clic | Elegir una respuesta |
+| Tab (mantener) | Saltar diálogos ya leídos |
 | Esc o P | Pausa |
 | Mando | Palanca izquierda o cruceta: caminar · palanca derecha: mirar · A: interactuar · B: correr · Start: pausa |
 

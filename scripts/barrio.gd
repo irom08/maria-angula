@@ -257,7 +257,11 @@ func hablar_cura():
 	await dialogo.decir([
 		["cura", "La oscuridad, hija. Pero la mentira se le parece: cuanto más crece, menos ve uno el hoyo en el que se está metiendo."],
 		["cura", "La mentira tiene patas cortas. Pero sus consecuencias son muy largas."],
+		["cura", "Toma, hija: una estampita de San Roque. Dicen que frena a las almas en pena."],
+		["maria", "Ay, padre, qué cosas dice... pero bueno, gracias."],
+		["", "(María guardó la estampita de San Roque en el chal.)"],
 	])
+	Global.tiene_estampita = true
 
 
 func hablar_alfonso():

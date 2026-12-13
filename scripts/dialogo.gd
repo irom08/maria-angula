@@ -44,6 +44,7 @@ var panel_mentiras: PanelContainer
 var barra_mentiras: ProgressBar
 var texto_mentiras: Label
 var mentiras_vistas = -1
+var texto_estampita: Label
 
 
 func crear_barra_mentiras():
@@ -84,6 +85,24 @@ func crear_barra_mentiras():
 	barra_mentiras.add_theme_stylebox_override("background", fondo)
 	barra_mentiras.add_theme_stylebox_override("fill", relleno)
 	columna.add_child(barra_mentiras)
+	# debajo de la barra: la estampita del padre Anselmo, cuando María la tiene
+	texto_estampita = Label.new()
+	texto_estampita.text = "+ Estampita de San Roque"
+	texto_estampita.add_theme_color_override("font_color", Color("ffc94a"))
+	texto_estampita.add_theme_font_size_override("font_size", 16)
+	texto_estampita.visible = false
+	columna.add_child(texto_estampita)
+
+
+# Muestra la estampita apenas María la recibe (con un brillo la primera vez)
+func revisar_estampita():
+	if texto_estampita.visible == Global.tiene_estampita:
+		return
+	texto_estampita.visible = Global.tiene_estampita
+	if Global.tiene_estampita and mentiras_vistas != -1:
+		texto_estampita.modulate = Color(2.0, 1.8, 1.2)
+		var tween = create_tween()
+		tween.tween_property(texto_estampita, "modulate", Color.WHITE, 1.5)
 
 
 # Pone la barra al día; si María acaba de mentir, la barra se llena despacio y parpadea
@@ -97,6 +116,7 @@ func revisar_mentiras():
 		barra_mentiras.value = mentiras_vistas
 		return
 	Global.tocar("latido", -8.0)
+	Global.efecto_mentira()
 	panel_mentiras.modulate = Color(1.8, 0.8, 0.7)
 	var tween = create_tween()
 	tween.tween_property(barra_mentiras, "value", float(mentiras_vistas), 0.8)
@@ -115,6 +135,7 @@ func _ready():
 
 func _process(delta):
 	revisar_mentiras()
+	revisar_estampita()
 	if escribiendo:
 		letras += velocidad_texto * delta
 		texto.visible_characters = int(letras)
@@ -147,12 +168,22 @@ func _input(event):
 
 
 # Muestra varias líneas seguidas. Cada línea es ["quien", "texto"].
+# Las líneas ya leídas (por ejemplo en un reintento) salen completas de una,
+# y manteniendo Tab presionado se saltan solas.
 func decir(lineas: Array):
 	abierto = true
 	caja.visible = true
 	aviso.text = ""
 	for linea in lineas:
+		var clave = linea[0] + linea[1]
+		var ya_leida = Global.lineas_vistas.has(clave)
+		Global.lineas_vistas[clave] = true
 		mostrar_linea(linea[0], linea[1])
+		if ya_leida:
+			terminar_de_escribir()
+			if Input.is_key_pressed(KEY_TAB):
+				await get_tree().create_timer(0.08).timeout
+				continue
 		await siguiente
 	caja.visible = false
 	abierto = false
